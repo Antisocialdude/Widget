@@ -222,7 +222,11 @@ class CountdownWidget : AppWidgetProvider() {
                         val ids = intent.getIntArrayExtra(AppWidgetManager.EXTRA_APPWIDGET_IDS)
                             ?: manager.getAppWidgetIds(ComponentName(context, CountdownWidget::class.java))
                         val widgets = loadWidgets(context)
-                        ids.forEach { id -> renderWidget(context, manager, id, widgets) }
+                        if (intent.action == ACTION_UPDATE_WIDGET) {
+                            ids.forEach { id -> refreshCountdown(context, manager, id, widgets) }
+                        } else {
+                            ids.forEach { id -> renderWidget(context, manager, id, widgets) }
+                        }
                     } finally {
                         pending.finish()
                     }
@@ -249,6 +253,28 @@ class CountdownWidget : AppWidgetProvider() {
     override fun onDisabled(context: Context) {
         super.onDisabled(context)
         cancelUpdates(context)
+    }
+
+    private fun refreshCountdown(
+        context: Context,
+        manager: AppWidgetManager,
+        appWidgetId: Int,
+        widgets: List<WidgetData>
+    ) {
+        val widget = widgets.firstOrNull() ?: return
+        val views = RemoteViews(context.packageName, R.layout.countdown_widget)
+
+        when (widget) {
+            is MovieWidgetData -> setCountdown(views, widget.releaseDate)
+            is TvWidgetData -> {
+                val next = widget.episodes
+                    .filter { ep -> ep.airDate?.let { (parseDate(it)?.time ?: 0L) > System.currentTimeMillis() } == true }
+                    .minByOrNull { parseDate(it.airDate!!)?.time ?: Long.MAX_VALUE }
+                if (next == null) setPast(views) else setCountdown(views, next.airDate!!)
+            }
+        }
+
+        manager.updateAppWidget(appWidgetId, views)
     }
 
     private fun renderWidget(
