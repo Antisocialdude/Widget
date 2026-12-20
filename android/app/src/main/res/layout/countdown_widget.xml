@@ -4,6 +4,7 @@
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:background="@drawable/widget_background"
+    android:clipToOutline="true"
     android:padding="0dp">
 
     <ImageView
@@ -13,47 +14,75 @@
         android:scaleType="centerCrop"
         android:contentDescription="@null" />
 
+    <!-- Matches bg-gradient-to-r from-black/80 via-black/20 to-transparent -->
     <ImageView
         android:layout_width="match_parent"
         android:layout_height="match_parent"
-        android:background="@drawable/widget_gradient"
+        android:background="@drawable/widget_gradient_horizontal"
         android:contentDescription="@null" />
 
+    <!-- Matches bg-gradient-to-t from-black/90 via-black/10 to-black/10 -->
+    <ImageView
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:background="@drawable/widget_gradient_vertical"
+        android:contentDescription="@null" />
+
+    <!-- Matches ring-1 ring-white/10 -->
+    <ImageView
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:background="@drawable/widget_border"
+        android:contentDescription="@null" />
+
+    <!-- Top-left logo (matches max-h-[60px] max-w-[55%] in app card) -->
     <ImageView
         android:id="@+id/widget_logo"
         android:layout_width="180dp"
-        android:layout_height="52dp"
+        android:layout_height="50dp"
         android:layout_alignParentTop="true"
         android:layout_alignParentStart="true"
-        android:layout_marginStart="16dp"
-        android:layout_marginTop="12dp"
+        android:layout_marginStart="20dp"
+        android:layout_marginTop="16dp"
         android:scaleType="fitStart"
         android:contentDescription="@null"
         android:visibility="gone" />
 
+    <!-- Fallback text title when no logo is selected -->
+    <TextView
+        android:id="@+id/widget_title"
+        android:layout_width="220dp"
+        android:layout_height="wrap_content"
+        android:layout_alignParentTop="true"
+        android:layout_alignParentStart="true"
+        android:layout_marginStart="20dp"
+        android:layout_marginTop="16dp"
+        android:text="Movie Countdown"
+        android:textColor="#FFFFFF"
+        android:textSize="19sp"
+        android:fontFamily="sans-serif-black"
+        android:textAllCaps="true"
+        android:letterSpacing="-0.02"
+        android:maxLines="2"
+        android:ellipsize="end"
+        android:shadowColor="#CC000000"
+        android:shadowDx="0"
+        android:shadowDy="2"
+        android:shadowRadius="4" />
+
+    <!-- Bottom-left content area (matches app card justify-between) -->
     <LinearLayout
         android:id="@+id/widget_content"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:layout_alignParentBottom="true"
+        android:layout_alignParentStart="true"
         android:orientation="vertical"
-        android:padding="16dp">
+        android:paddingStart="20dp"
+        android:paddingEnd="20dp"
+        android:paddingBottom="16dp">
 
-        <TextView
-            android:id="@+id/widget_title"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:text="Movie Countdown"
-            android:textColor="#FFFFFF"
-            android:textSize="20sp"
-            android:textStyle="bold"
-            android:maxLines="2"
-            android:ellipsize="end"
-            android:shadowColor="#AA000000"
-            android:shadowDx="0"
-            android:shadowDy="1"
-            android:shadowRadius="4" />
-
+        <!-- Hidden during normal countdowns; used for empty state hint -->
         <TextView
             android:id="@+id/widget_subtitle"
             android:layout_width="wrap_content"
@@ -61,179 +90,213 @@
             android:text=""
             android:textColor="#99FFFFFF"
             android:textSize="10sp"
-            android:textAllCaps="true"
-            android:letterSpacing="0.1"
-            android:layout_marginTop="4dp"
-            android:layout_marginBottom="2dp" />
+            android:letterSpacing="0.06"
+            android:layout_marginBottom="4dp"
+            android:visibility="gone" />
 
         <TextView
             android:id="@+id/widget_date"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:text=""
-            android:textColor="#AAFFFFFF"
+            android:textColor="#80FFFFFF"
             android:textSize="11sp"
-            android:layout_marginBottom="8dp" />
+            android:fontFamily="sans-serif-medium"
+            android:letterSpacing="0.03"
+            android:includeFontPadding="false"
+            android:layout_marginBottom="4dp" />
 
+        <!-- Status indicator for Available Now / Season Complete -->
         <LinearLayout
-            android:layout_width="match_parent"
+            android:id="@+id/widget_status_row"
+            android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:orientation="horizontal"
             android:gravity="center_vertical"
-            android:baselineAligned="false">
+            android:paddingTop="2dp"
+            android:visibility="gone">
+
+            <ImageView
+                android:layout_width="6dp"
+                android:layout_height="6dp"
+                android:background="@drawable/widget_status_dot"
+                android:layout_marginEnd="6dp"
+                android:contentDescription="@null" />
+
+            <TextView
+                android:id="@+id/widget_status_text"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text=""
+                android:textColor="#E634D399"
+                android:textSize="13sp"
+                android:textStyle="bold"
+                android:includeFontPadding="false"
+                android:shadowColor="#99000000"
+                android:shadowDx="0"
+                android:shadowDy="1"
+                android:shadowRadius="4" />
+        </LinearLayout>
+
+        <!-- Left-aligned countdown row with NO colons (matches gap-5 in app card) -->
+        <LinearLayout
+            android:id="@+id/widget_countdown_row"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:orientation="horizontal"
+            android:gravity="top"
+            android:paddingTop="2dp">
 
             <LinearLayout
-                android:layout_width="0dp"
+                android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:layout_weight="1"
                 android:orientation="vertical"
-                android:gravity="center">
+                android:gravity="center_horizontal"
+                android:layout_marginEnd="20dp">
                 <TextView
                     android:id="@+id/widget_days"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:text="00"
                     android:textColor="#FFFFFF"
-                    android:textSize="27sp"
-                    android:fontFamily="sans"
-                    android:textStyle="bold"
+                    android:textSize="26sp"
+                    android:fontFamily="sans-serif-black"
+                    android:fontFeatureSettings="tnum"
+                    android:letterSpacing="-0.03"
                     android:includeFontPadding="false"
-                    android:shadowColor="#AA000000"
+                    android:shadowColor="#80000000"
                     android:shadowDx="0"
-                    android:shadowDy="1"
+                    android:shadowDy="2"
                     android:shadowRadius="4" />
                 <TextView
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:text="DAYS"
-                    android:textColor="#88FFFFFF"
+                    android:textColor="#66FFFFFF"
                     android:textSize="8sp"
+                    android:textStyle="bold"
                     android:textAllCaps="true"
-                    android:letterSpacing="0.12" />
+                    android:letterSpacing="0.18"
+                    android:includeFontPadding="false"
+                    android:layout_marginTop="4dp" />
             </LinearLayout>
 
-            <TextView
+            <LinearLayout
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:text=":"
-                android:textColor="#CCFFFFFF"
-                android:textSize="22sp"
-                android:layout_marginBottom="10dp" />
-
-            <LinearLayout
-                android:layout_width="0dp"
-                android:layout_height="wrap_content"
-                android:layout_weight="1"
                 android:orientation="vertical"
-                android:gravity="center">
+                android:gravity="center_horizontal"
+                android:layout_marginEnd="20dp">
                 <TextView
                     android:id="@+id/widget_hours"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:text="00"
                     android:textColor="#FFFFFF"
-                    android:textSize="27sp"
-                    android:textStyle="bold"
+                    android:textSize="26sp"
+                    android:fontFamily="sans-serif-black"
+                    android:fontFeatureSettings="tnum"
+                    android:letterSpacing="-0.03"
                     android:includeFontPadding="false"
-                    android:shadowColor="#AA000000"
+                    android:shadowColor="#80000000"
                     android:shadowDx="0"
-                    android:shadowDy="1"
+                    android:shadowDy="2"
                     android:shadowRadius="4" />
                 <TextView
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:text="HRS"
-                    android:textColor="#88FFFFFF"
+                    android:text="HOURS"
+                    android:textColor="#66FFFFFF"
                     android:textSize="8sp"
+                    android:textStyle="bold"
                     android:textAllCaps="true"
-                    android:letterSpacing="0.12" />
+                    android:letterSpacing="0.18"
+                    android:includeFontPadding="false"
+                    android:layout_marginTop="4dp" />
             </LinearLayout>
 
-            <TextView
+            <LinearLayout
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:text=":"
-                android:textColor="#CCFFFFFF"
-                android:textSize="22sp"
-                android:layout_marginBottom="10dp" />
-
-            <LinearLayout
-                android:layout_width="0dp"
-                android:layout_height="wrap_content"
-                android:layout_weight="1"
                 android:orientation="vertical"
-                android:gravity="center">
+                android:gravity="center_horizontal"
+                android:layout_marginEnd="20dp">
                 <TextView
                     android:id="@+id/widget_minutes"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:text="00"
                     android:textColor="#FFFFFF"
-                    android:textSize="27sp"
-                    android:textStyle="bold"
+                    android:textSize="26sp"
+                    android:fontFamily="sans-serif-black"
+                    android:fontFeatureSettings="tnum"
+                    android:letterSpacing="-0.03"
                     android:includeFontPadding="false"
-                    android:shadowColor="#AA000000"
+                    android:shadowColor="#80000000"
                     android:shadowDx="0"
-                    android:shadowDy="1"
+                    android:shadowDy="2"
                     android:shadowRadius="4" />
                 <TextView
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:text="MINS"
-                    android:textColor="#88FFFFFF"
+                    android:textColor="#66FFFFFF"
                     android:textSize="8sp"
+                    android:textStyle="bold"
                     android:textAllCaps="true"
-                    android:letterSpacing="0.12" />
+                    android:letterSpacing="0.18"
+                    android:includeFontPadding="false"
+                    android:layout_marginTop="4dp" />
             </LinearLayout>
 
-            <TextView
+            <LinearLayout
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:text=":"
-                android:textColor="#CCFFFFFF"
-                android:textSize="22sp"
-                android:layout_marginBottom="10dp" />
-
-            <LinearLayout
-                android:layout_width="0dp"
-                android:layout_height="wrap_content"
-                android:layout_weight="1"
                 android:orientation="vertical"
-                android:gravity="center">
+                android:gravity="center_horizontal">
                 <TextView
                     android:id="@+id/widget_seconds"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:text="00"
                     android:textColor="#FFFFFF"
-                    android:textSize="27sp"
-                    android:textStyle="bold"
+                    android:textSize="26sp"
+                    android:fontFamily="sans-serif-black"
+                    android:fontFeatureSettings="tnum"
+                    android:letterSpacing="-0.03"
                     android:includeFontPadding="false"
-                    android:shadowColor="#AA000000"
+                    android:shadowColor="#80000000"
                     android:shadowDx="0"
-                    android:shadowDy="1"
+                    android:shadowDy="2"
                     android:shadowRadius="4" />
                 <TextView
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:text="SECS"
-                    android:textColor="#88FFFFFF"
+                    android:textColor="#66FFFFFF"
                     android:textSize="8sp"
+                    android:textStyle="bold"
                     android:textAllCaps="true"
-                    android:letterSpacing="0.12" />
+                    android:letterSpacing="0.18"
+                    android:includeFontPadding="false"
+                    android:layout_marginTop="4dp" />
             </LinearLayout>
         </LinearLayout>
 
+        <!-- Episode line (hidden for movies) -->
         <TextView
             android:id="@+id/widget_episode"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:text=""
-            android:textColor="#BB9B8FFF"
+            android:textColor="#CCA78BFA"
             android:textSize="10sp"
-            android:textStyle="bold"
+            android:fontFamily="sans-serif-medium"
+            android:letterSpacing="0.02"
             android:maxLines="1"
             android:ellipsize="end"
-            android:layout_marginTop="6dp" />
+            android:includeFontPadding="false"
+            android:layout_marginTop="6dp"
+            android:visibility="gone" />
     </LinearLayout>
 </RelativeLayout>

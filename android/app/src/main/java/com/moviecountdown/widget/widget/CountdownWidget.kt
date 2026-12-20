@@ -255,6 +255,70 @@ class CountdownWidget : AppWidgetProvider() {
         cancelUpdates(context)
     }
 
+    private fun applyWidgetState(views: RemoteViews, widget: WidgetData) {
+        val now = System.currentTimeMillis()
+        views.setViewVisibility(R.id.widget_subtitle, android.view.View.GONE)
+
+        when (widget) {
+            is MovieWidgetData -> {
+                val target = countdownTarget(widget.releaseDate)
+                views.setTextViewText(R.id.widget_date, formatDate(widget.releaseDate))
+                views.setViewVisibility(R.id.widget_date, android.view.View.VISIBLE)
+                views.setTextViewText(R.id.widget_episode, "")
+                views.setViewVisibility(R.id.widget_episode, android.view.View.GONE)
+
+                if (target == null || target <= now) {
+                    views.setViewVisibility(R.id.widget_countdown_row, android.view.View.GONE)
+                    views.setTextViewText(R.id.widget_status_text, "Available Now")
+                    views.setViewVisibility(R.id.widget_status_row, android.view.View.VISIBLE)
+                } else {
+                    views.setViewVisibility(R.id.widget_status_row, android.view.View.GONE)
+                    views.setViewVisibility(R.id.widget_countdown_row, android.view.View.VISIBLE)
+                    setTimeParts(views, target - now)
+                }
+            }
+            is TvWidgetData -> {
+                val next = widget.episodes
+                    .filter { ep -> ep.airDate?.let { (parseDate(it)?.time ?: 0L) > now } == true }
+                    .minByOrNull { parseDate(it.airDate!!)?.time ?: Long.MAX_VALUE }
+
+                if (next == null) {
+                    val last = widget.episodes
+                        .filter { ep -> ep.airDate?.let { (parseDate(it)?.time ?: Long.MAX_VALUE) <= now } == true }
+                        .maxByOrNull { parseDate(it.airDate!!)?.time ?: 0L }
+                    val label = if (last != null) {
+                        val suffix = if (last.name.isNotBlank()) ": ${last.name}" else ""
+                        "S${widget.seasonNumber} E${last.episodeNumber}$suffix"
+                    } else {
+                        "Season ${widget.seasonNumber}"
+                    }
+
+                    views.setViewVisibility(R.id.widget_date, android.view.View.GONE)
+                    views.setViewVisibility(R.id.widget_countdown_row, android.view.View.GONE)
+                    views.setTextViewText(R.id.widget_status_text, "Season Complete")
+                    views.setViewVisibility(R.id.widget_status_row, android.view.View.VISIBLE)
+                    views.setTextViewText(R.id.widget_episode, label)
+                    views.setTextColor(R.id.widget_episode, 0x59FFFFFF.toInt())
+                    views.setViewVisibility(R.id.widget_episode, android.view.View.VISIBLE)
+                } else {
+                    val nextAirDate = next.airDate ?: return
+                    val suffix = if (next.name.isNotBlank()) ": ${next.name}" else ""
+                    views.setTextViewText(R.id.widget_date, formatDate(nextAirDate))
+                    views.setViewVisibility(R.id.widget_date, android.view.View.VISIBLE)
+                    views.setViewVisibility(R.id.widget_status_row, android.view.View.GONE)
+                    views.setViewVisibility(R.id.widget_countdown_row, android.view.View.VISIBLE)
+                    views.setTextViewText(
+                        R.id.widget_episode,
+                        "S${widget.seasonNumber} E${next.episodeNumber}$suffix"
+                    )
+                    views.setTextColor(R.id.widget_episode, 0xCCA78BFA.toInt())
+                    views.setViewVisibility(R.id.widget_episode, android.view.View.VISIBLE)
+                    setCountdown(views, nextAirDate)
+                }
+            }
+        }
+    }
+
     private fun refreshCountdown(
         context: Context,
         manager: AppWidgetManager,
@@ -263,17 +327,7 @@ class CountdownWidget : AppWidgetProvider() {
     ) {
         val widget = widgets.firstOrNull() ?: return
         val views = RemoteViews(context.packageName, R.layout.countdown_widget)
-
-        when (widget) {
-            is MovieWidgetData -> setCountdown(views, widget.releaseDate)
-            is TvWidgetData -> {
-                val next = widget.episodes
-                    .filter { ep -> ep.airDate?.let { (parseDate(it)?.time ?: 0L) > System.currentTimeMillis() } == true }
-                    .minByOrNull { parseDate(it.airDate!!)?.time ?: Long.MAX_VALUE }
-                if (next == null) setPast(views) else setCountdown(views, next.airDate!!)
-            }
-        }
-
+        applyWidgetState(views, widget)
         manager.partiallyUpdateAppWidget(appWidgetId, views)
     }
 
@@ -291,12 +345,17 @@ class CountdownWidget : AppWidgetProvider() {
         views.setOnClickPendingIntent(R.id.widget_root, launch)
 
         if (widgets.isEmpty()) {
+            views.setViewVisibility(R.id.widget_logo, android.view.View.GONE)
             views.setTextViewText(R.id.widget_title, "Movie Countdown")
+            views.setViewVisibility(R.id.widget_title, android.view.View.VISIBLE)
             views.setTextViewText(R.id.widget_subtitle, "Open app to create a widget")
-            views.setTextViewText(R.id.widget_days, "--")
-            setTimeParts(views, 0L)
+            views.setViewVisibility(R.id.widget_subtitle, android.view.View.VISIBLE)
             views.setTextViewText(R.id.widget_date, "")
+            views.setViewVisibility(R.id.widget_date, android.view.View.GONE)
+            views.setViewVisibility(R.id.widget_status_row, android.view.View.GONE)
+            views.setViewVisibility(R.id.widget_countdown_row, android.view.View.GONE)
             views.setTextViewText(R.id.widget_episode, "")
+            views.setViewVisibility(R.id.widget_episode, android.view.View.GONE)
             manager.updateAppWidget(appWidgetId, views)
             return
         }
@@ -315,33 +374,7 @@ class CountdownWidget : AppWidgetProvider() {
             views.setViewVisibility(R.id.widget_title, android.view.View.VISIBLE)
         }
 
-        when (widget) {
-            is MovieWidgetData -> {
-                views.setTextViewText(R.id.widget_subtitle, "IN THEATERS")
-                views.setTextViewText(R.id.widget_date, formatDate(widget.releaseDate))
-                views.setTextViewText(R.id.widget_episode, "")
-                setCountdown(views, widget.releaseDate)
-            }
-            is TvWidgetData -> {
-                val next = widget.episodes
-                    .filter { ep -> ep.airDate?.let { (parseDate(it)?.time ?: 0L) > System.currentTimeMillis() } == true }
-                    .minByOrNull { parseDate(it.airDate!!)?.time ?: Long.MAX_VALUE }
-                if (next == null) {
-                    views.setTextViewText(R.id.widget_subtitle, "SEASON ${widget.seasonNumber} COMPLETE")
-                    views.setTextViewText(R.id.widget_date, "All episodes aired")
-                    views.setTextViewText(R.id.widget_episode, "")
-                    setPast(views)
-                } else {
-                    views.setTextViewText(R.id.widget_subtitle, "NEXT EPISODE")
-                    views.setTextViewText(R.id.widget_date, formatDate(next.airDate!!))
-                    views.setTextViewText(
-                        R.id.widget_episode,
-                        "S${widget.seasonNumber} E${next.episodeNumber}: ${next.name}"
-                    )
-                    setCountdown(views, next.airDate)
-                }
-            }
-        }
+        applyWidgetState(views, widget)
         manager.updateAppWidget(appWidgetId, views)
     }
 }
