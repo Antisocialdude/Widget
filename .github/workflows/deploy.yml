@@ -76,7 +76,7 @@ jobs:
           if [ "$BUILD_STATUS" -ne 0 ]; then
             echo "## Gradle failure details" >> "$GITHUB_STEP_SUMMARY"
             tail -n 60 "$RUNNER_TEMP/gradle-build.log" >> "$GITHUB_STEP_SUMMARY"
-            grep -E '^(FAILURE:|\\* What went wrong:|Execution failed for task|Could not |Could not resolve |Could not find |Caused by:|.*Exception:|.*Error:)' "$RUNNER_TEMP/gradle-build.log" | head -n 8 | while IFS= read -r line; do echo "::error title=Gradle diagnostic::$line"; done
+            grep -E '^(FAILURE:|.*What went wrong:|.*Where:|Build file |Execution failed for task|Could not |Could not resolve |Could not find |Caused by:|.*Exception:|.*Error:|.*Value is null)' "$RUNNER_TEMP/gradle-build.log" | head -n 10 | while IFS= read -r line; do echo "::error title=Gradle diagnostic::$line"; done
             exit "$BUILD_STATUS"
           fi
         working-directory: android
