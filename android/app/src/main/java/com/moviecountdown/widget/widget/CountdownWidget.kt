@@ -49,12 +49,12 @@ class CountdownWidget : AppWidgetProvider() {
                 context, 0, intent,
                 PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
             )
-            // The Chronometer itself ticks every second. This refresh only rolls the
-            // day/hour values forward and advances TV episodes; Android throttles short alarms.
+            // Refresh the four independent countdown fields. Android may batch widget
+            // broadcasts to protect battery life, so the launcher controls the exact cadence.
             manager.setInexactRepeating(
                 AlarmManager.ELAPSED_REALTIME,
-                SystemClock.elapsedRealtime() + 15 * 60_000L,
-                15 * 60_000L,
+                SystemClock.elapsedRealtime() + 1_000L,
+                1_000L,
                 pending
             )
         }
@@ -188,27 +188,27 @@ class CountdownWidget : AppWidgetProvider() {
             val target = countdownTarget(date)
             val now = System.currentTimeMillis()
             if (target == null || target <= now) {
-                views.setTextViewText(R.id.widget_days, "00")
-                views.setChronometer(R.id.widget_chronometer, SystemClock.elapsedRealtime(), "%s", false)
-                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N) {
-                    views.setChronometerCountDown(R.id.widget_chronometer, true)
-                }
+                setTimeParts(views, 0L)
                 return
             }
-            val diff = target - now
-            val days = TimeUnit.MILLISECONDS.toDays(diff)
-            val remainder = diff - days * DAY_MS
+            setTimeParts(views, target - now)
+        }
+
+        private fun setTimeParts(views: RemoteViews, millis: Long) {
+            val totalSeconds = TimeUnit.MILLISECONDS.toSeconds(millis.coerceAtLeast(0L))
+            val days = totalSeconds / 86_400L
+            val hours = (totalSeconds % 86_400L) / 3_600L
+            val minutes = (totalSeconds % 3_600L) / 60L
+            val seconds = totalSeconds % 60L
+
             views.setTextViewText(R.id.widget_days, days.toString().padStart(2, '0'))
-            val base = SystemClock.elapsedRealtime() + remainder
-            views.setChronometer(R.id.widget_chronometer, base, "%s", true)
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N) {
-                views.setChronometerCountDown(R.id.widget_chronometer, true)
-            }
+            views.setTextViewText(R.id.widget_hours, hours.toString().padStart(2, '0'))
+            views.setTextViewText(R.id.widget_minutes, minutes.toString().padStart(2, '0'))
+            views.setTextViewText(R.id.widget_seconds, seconds.toString().padStart(2, '0'))
         }
 
         private fun setPast(views: RemoteViews) {
-            views.setTextViewText(R.id.widget_days, "00")
-            views.setChronometer(R.id.widget_chronometer, SystemClock.elapsedRealtime(), "%s", false)
+            setTimeParts(views, 0L)
         }
     }
 
@@ -268,7 +268,7 @@ class CountdownWidget : AppWidgetProvider() {
             views.setTextViewText(R.id.widget_title, "Movie Countdown")
             views.setTextViewText(R.id.widget_subtitle, "Open app to create a widget")
             views.setTextViewText(R.id.widget_days, "--")
-            views.setChronometer(R.id.widget_chronometer, SystemClock.elapsedRealtime(), "%s", false)
+            setTimeParts(views, 0L)
             views.setTextViewText(R.id.widget_date, "")
             views.setTextViewText(R.id.widget_episode, "")
             manager.updateAppWidget(appWidgetId, views)
