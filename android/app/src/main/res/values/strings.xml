@@ -1,0 +1,8 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">Movie Countdown</string>
+    <string name="title_activity_main">Movie Countdown</string>
+    <string name="package_name">com.moviecountdown.widget</string>
+    <string name="custom_url_scheme">com.moviecountdown.widget</string>
+    <string name="widget_description">Movie &amp; TV countdown widget — auto-advances episodes</string>
+</resources>
