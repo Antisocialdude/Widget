@@ -144,8 +144,42 @@ class CountdownWidget : AppWidgetProvider() {
 
         private fun loadBitmap(context: Context, imageUrl: String?): android.graphics.Bitmap? {
             if (imageUrl.isNullOrBlank()) return null
-            val file = imageFile(context, imageUrl) ?: return null
-            return BitmapFactory.decodeFile(file.absolutePath)
+            val source = imageFile(context, imageUrl) ?: return null
+
+            // Keep the bitmap sent through RemoteViews small. Full-size TMDB
+            // backdrops can exceed Binder's transaction limit and appear black
+            // in launcher widgets even though the download succeeded.
+            val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+            BitmapFactory.decodeFile(source.absolutePath, bounds)
+            if (bounds.outWidth <= 0 || bounds.outHeight <= 0) return null
+
+            val maxWidth = 600
+            val maxHeight = 338
+            var sample = 1
+            while (bounds.outWidth / sample > maxWidth * 2 ||
+                bounds.outHeight / sample > maxHeight * 2) {
+                sample *= 2
+            }
+
+            val options = BitmapFactory.Options().apply { inSampleSize = sample }
+            val decoded = BitmapFactory.decodeFile(source.absolutePath, options) ?: return null
+            val ratio = minOf(
+                1.0,
+                maxWidth.toDouble() / decoded.width.toDouble(),
+                maxHeight.toDouble() / decoded.height.toDouble()
+            )
+            val bitmap = if (ratio < 1.0) {
+                android.graphics.Bitmap.createScaledBitmap(
+                    decoded,
+                    (decoded.width * ratio).toInt().coerceAtLeast(1),
+                    (decoded.height * ratio).toInt().coerceAtLeast(1),
+                    true
+                ).also { if (it !== decoded) decoded.recycle() }
+            } else decoded
+
+            // A compressed, launcher-sized bitmap stays well below Binder's
+            // per-transaction limit when passed to RemoteViews.
+            return bitmap
         }
 
         private fun countdownTarget(date: String): Long? = parseDate(date)?.time
