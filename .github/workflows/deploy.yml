@@ -58,6 +58,7 @@ jobs:
 
       - name: Build installable Android APK
         run: |
+          chmod +x ./gradlew
           VERSION="${GITHUB_REF_NAME#v}"
           if [[ ! "$VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
             VERSION="$(node -p 'require("../package.json").version')"
