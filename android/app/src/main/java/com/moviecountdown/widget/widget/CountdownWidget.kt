@@ -115,9 +115,8 @@ class CountdownWidget : AppWidgetProvider() {
             SimpleDateFormat("yyyy-MM-dd", Locale.US).apply { isLenient = false }.parse(date)
         } catch (_: Exception) { null }
 
-        private fun formatDate(date: String): String = try {
-            SimpleDateFormat("MMMM d, yyyy", Locale.US).format(parseDate(date) ?: return date)
-        } catch (_: Exception) { date }
+        private fun formatDate(date: String): String =
+            parseDate(date)?.let { SimpleDateFormat("MMMM d, yyyy", Locale.US).format(it) } ?: date
 
         private fun imageFile(context: Context, imageUrl: String): File? {
             if (!imageUrl.startsWith("https://") && !imageUrl.startsWith("http://")) return null
