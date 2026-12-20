@@ -274,7 +274,7 @@ class CountdownWidget : AppWidgetProvider() {
             }
         }
 
-        manager.updateAppWidget(appWidgetId, views)
+        manager.partiallyUpdateAppWidget(appWidgetId, views)
     }
 
     private fun renderWidget(
