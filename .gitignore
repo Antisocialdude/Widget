@@ -1,0 +1,12 @@
+node_modules/
+dist/
+.DS_Store
+
+# Android build outputs (keep source, ignore build artifacts)
+android/app/build/
+android/.gradle/
+android/build/
+android/local.properties
+*.apk
+*.aab
+*.keystore
