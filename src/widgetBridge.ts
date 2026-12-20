@@ -1,28 +1,43 @@
 import { Capacitor, registerPlugin } from "@capacitor/core";
+import { Preferences } from "@capacitor/preferences";
 
 interface WidgetRefreshPlugin {
   refresh(): Promise<void>;
 }
 
-// Only register on native Android — no-op on web
 const WidgetRefresh = registerPlugin<WidgetRefreshPlugin>("WidgetRefresh", {
   web: {
-    // Silently does nothing on web/PWA
     refresh: async () => {},
   },
 });
 
 /**
- * Call this whenever widgets are saved/changed in the app.
- * On Android it tells the native widget provider to re-read SharedPreferences
- * and redraw the home screen widget immediately.
+ * Writes widget data to BOTH localStorage (for the web UI) and
+ * Capacitor Preferences / Android SharedPreferences (for the native widget).
+ * Then tells the Kotlin widget provider to redraw.
  */
-export async function notifyWidgetRefresh(): Promise<void> {
-  if (!Capacitor.isNativePlatform()) return;
+export async function syncWidgetsToNative(widgets: any[]): Promise<void> {
+  const json = JSON.stringify(widgets);
+
+  // Always save to localStorage for the web UI
+  localStorage.setItem("countdown_widgets_v2", json);
+
+  // On native Android, also write to SharedPreferences so the Kotlin widget can read it
   try {
-    await WidgetRefresh.refresh();
+    await Preferences.set({
+      key: "countdown_widgets_v2",
+      value: json,
+    });
   } catch (e) {
-    // Non-fatal — widget will refresh on its own schedule anyway
-    console.warn("Widget refresh failed:", e);
+    console.warn("Preferences.set failed:", e);
+  }
+
+  // Tell the native widget to re-read and redraw
+  if (Capacitor.isNativePlatform()) {
+    try {
+      await WidgetRefresh.refresh();
+    } catch (e) {
+      console.warn("Widget refresh failed:", e);
+    }
   }
 }

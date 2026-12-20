@@ -9,7 +9,7 @@ import {
   type SearchResult,
   type ImageItem,
 } from "./tmdb";
-import { notifyWidgetRefresh } from "./widgetBridge";
+import { syncWidgetsToNative } from "./widgetBridge";
 
 // ─── Types ──────────────────────────────────────
 interface EpisodeData {
@@ -378,11 +378,22 @@ export default function App() {
   });
   const [installPrompt, setInstallPrompt] = useState<DeferredPromptEvent | null>(null);
   const [isInstalled, setIsInstalled] = useState(false);
+  const widgetsInitialized = useRef(false);
 
   const searchTimeout = useRef<ReturnType<typeof setTimeout> | null>(null);
 
+  // On mount: skip the first sync (to avoid overwriting native prefs with empty []).
+  // After that, sync every change to both localStorage and SharedPreferences.
   useEffect(() => {
-    localStorage.setItem("countdown_widgets_v2", JSON.stringify(widgets));
+    if (!widgetsInitialized.current) {
+      widgetsInitialized.current = true;
+      // If widgets were loaded from localStorage on mount, push them to native too
+      if (widgets.length > 0) {
+        syncWidgetsToNative(widgets);
+      }
+      return;
+    }
+    syncWidgetsToNative(widgets);
   }, [widgets]);
 
   useEffect(() => {
@@ -553,21 +564,12 @@ export default function App() {
       };
     }
 
-    setWidgets((prev) => {
-      const next = [widget, ...prev];
-      // Tell the native Android widget to redraw
-      notifyWidgetRefresh();
-      return next;
-    });
+    setWidgets((prev) => [widget, ...prev]);
     resetSelection();
   };
 
   const handleDeleteWidget = (id: number) => {
-    setWidgets((prev) => {
-      const next = prev.filter((w) => w.id !== id);
-      notifyWidgetRefresh();
-      return next;
-    });
+    setWidgets((prev) => prev.filter((w) => w.id !== id));
   };
 
   const handleInstallApp = async () => {
