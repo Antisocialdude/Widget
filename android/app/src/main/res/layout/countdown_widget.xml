@@ -19,27 +19,30 @@
         android:background="@drawable/widget_gradient"
         android:contentDescription="@null" />
 
-    <LinearLayout
-        android:layout_width="match_parent"
-        android:layout_height="match_parent"
-        android:orientation="vertical"
-        android:gravity="bottom"
-        android:padding="16dp">
+    <ImageView
+        android:id="@+id/widget_logo"
+        android:layout_width="180dp"
+        android:layout_height="52dp"
+        android:layout_alignParentTop="true"
+        android:layout_alignParentStart="true"
+        android:layout_marginStart="16dp"
+        android:layout_marginTop="12dp"
+        android:scaleType="fitStart"
+        android:contentDescription="@null"
+        android:visibility="gone" />
 
-        <ImageView
-            android:id="@+id/widget_logo"
-            android:layout_width="180dp"
-            android:layout_height="52dp"
-            android:scaleType="fitStart"
-            android:contentDescription="@null"
-            android:visibility="gone" />
+    <LinearLayout
+        android:id="@+id/widget_content"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_alignParentBottom="true"
+        android:orientation="vertical"
+        android:padding="16dp">
 
         <TextView
             android:id="@+id/widget_title"
             android:layout_width="wrap_content"
-            android:layout_height="0dp"
-            android:layout_weight="1"
-            android:gravity="top"
+            android:layout_height="wrap_content"
             android:text="Movie Countdown"
             android:textColor="#FFFFFF"
             android:textSize="20sp"
@@ -60,6 +63,7 @@
             android:textSize="10sp"
             android:textAllCaps="true"
             android:letterSpacing="0.1"
+            android:layout_marginTop="4dp"
             android:layout_marginBottom="2dp" />
 
         <TextView
@@ -69,28 +73,31 @@
             android:text=""
             android:textColor="#AAFFFFFF"
             android:textSize="11sp"
-            android:layout_marginBottom="6dp" />
+            android:layout_marginBottom="8dp" />
 
         <LinearLayout
-            android:layout_width="wrap_content"
+            android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:orientation="horizontal"
-            android:gravity="bottom">
+            android:gravity="center_vertical"
+            android:baselineAligned="false">
 
             <LinearLayout
-                android:layout_width="wrap_content"
+                android:layout_width="0dp"
                 android:layout_height="wrap_content"
+                android:layout_weight="1"
                 android:orientation="vertical"
-                android:gravity="center_horizontal"
-                android:layout_marginEnd="12dp">
+                android:gravity="center">
                 <TextView
                     android:id="@+id/widget_days"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:text="--"
+                    android:text="00"
                     android:textColor="#FFFFFF"
-                    android:textSize="30sp"
+                    android:textSize="27sp"
+                    android:fontFamily="sans"
                     android:textStyle="bold"
+                    android:includeFontPadding="false"
                     android:shadowColor="#AA000000"
                     android:shadowDx="0"
                     android:shadowDy="1"
@@ -99,26 +106,35 @@
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:text="DAYS"
-                    android:textColor="#66FFFFFF"
+                    android:textColor="#88FFFFFF"
                     android:textSize="8sp"
                     android:textAllCaps="true"
-                    android:letterSpacing="0.15" />
+                    android:letterSpacing="0.12" />
             </LinearLayout>
 
-            <LinearLayout
+            <TextView
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
+                android:text=":"
+                android:textColor="#CCFFFFFF"
+                android:textSize="22sp"
+                android:layout_marginBottom="10dp" />
+
+            <LinearLayout
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
                 android:orientation="vertical"
-                android:gravity="center_horizontal">
-                <Chronometer
-                    android:id="@+id/widget_chronometer"
+                android:gravity="center">
+                <TextView
+                    android:id="@+id/widget_hours"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:text="00:00:00"
+                    android:text="00"
                     android:textColor="#FFFFFF"
-                    android:textSize="30sp"
+                    android:textSize="27sp"
                     android:textStyle="bold"
-                    android:format="%s"
+                    android:includeFontPadding="false"
                     android:shadowColor="#AA000000"
                     android:shadowDx="0"
                     android:shadowDy="1"
@@ -126,8 +142,82 @@
                 <TextView
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:text="HRS : MINS : SECS"
-                    android:textColor="#66FFFFFF"
+                    android:text="HRS"
+                    android:textColor="#88FFFFFF"
+                    android:textSize="8sp"
+                    android:textAllCaps="true"
+                    android:letterSpacing="0.12" />
+            </LinearLayout>
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text=":"
+                android:textColor="#CCFFFFFF"
+                android:textSize="22sp"
+                android:layout_marginBottom="10dp" />
+
+            <LinearLayout
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:orientation="vertical"
+                android:gravity="center">
+                <TextView
+                    android:id="@+id/widget_minutes"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="00"
+                    android:textColor="#FFFFFF"
+                    android:textSize="27sp"
+                    android:textStyle="bold"
+                    android:includeFontPadding="false"
+                    android:shadowColor="#AA000000"
+                    android:shadowDx="0"
+                    android:shadowDy="1"
+                    android:shadowRadius="4" />
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="MINS"
+                    android:textColor="#88FFFFFF"
+                    android:textSize="8sp"
+                    android:textAllCaps="true"
+                    android:letterSpacing="0.12" />
+            </LinearLayout>
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text=":"
+                android:textColor="#CCFFFFFF"
+                android:textSize="22sp"
+                android:layout_marginBottom="10dp" />
+
+            <LinearLayout
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:orientation="vertical"
+                android:gravity="center">
+                <TextView
+                    android:id="@+id/widget_seconds"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="00"
+                    android:textColor="#FFFFFF"
+                    android:textSize="27sp"
+                    android:textStyle="bold"
+                    android:includeFontPadding="false"
+                    android:shadowColor="#AA000000"
+                    android:shadowDx="0"
+                    android:shadowDy="1"
+                    android:shadowRadius="4" />
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="SECS"
+                    android:textColor="#88FFFFFF"
                     android:textSize="8sp"
                     android:textAllCaps="true"
                     android:letterSpacing="0.12" />
