@@ -38,6 +38,9 @@ jobs:
       - name: Accept Android SDK licenses
         run: yes | sdkmanager --licenses || true
 
+      - name: Install Android platform and build tools
+        run: sdkmanager "platform-tools" "platforms;android-34" "build-tools;34.0.0"
+
       - name: Install dependencies
         run: npm ci
 
@@ -63,9 +66,19 @@ jobs:
           if [[ ! "$VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
             VERSION="$(node -p 'require("../package.json").version')"
           fi
+          set +e
           ./gradlew --no-daemon assembleDebug \
             -PappVersionName="$VERSION" \
-            -PappVersionCode="$GITHUB_RUN_NUMBER"
+            -PappVersionCode="$GITHUB_RUN_NUMBER" \
+            --stacktrace > "$RUNNER_TEMP/gradle-build.log" 2>&1
+          BUILD_STATUS=$?
+          cat "$RUNNER_TEMP/gradle-build.log"
+          if [ "$BUILD_STATUS" -ne 0 ]; then
+            echo "## Gradle failure details" >> "$GITHUB_STEP_SUMMARY"
+            tail -n 60 "$RUNNER_TEMP/gradle-build.log" >> "$GITHUB_STEP_SUMMARY"
+            while IFS= read -r line; do echo "::error title=Gradle output::$line"; done < <(tail -n 60 "$RUNNER_TEMP/gradle-build.log")
+            exit "$BUILD_STATUS"
+          fi
         working-directory: android
 
       - name: Prepare distributable files
