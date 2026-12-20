@@ -34,21 +34,26 @@ Go to your repo on GitHub:
 2. Under *Workflow permissions* → select **Read and write permissions**
 3. Save
 
-### Step 3 — Wait for the build (~5 minutes)
+### Step 3 — Build and publish a versioned release
 
-GitHub Actions will automatically:
-- Install Node + Java + Android SDK
-- Build the web app
-- Sync Capacitor
-- Compile a debug APK
-- Create a **GitHub Release** with the APK attached
+Push a semantic version tag to build the app and publish a GitHub Release:
 
-Watch it at: `https://github.com/YOUR_USERNAME/YOUR_REPO/actions`
+```bash
+git tag v1.0.0
+git push origin v1.0.0
+```
+
+GitHub Actions checks the TypeScript, builds the web app and Android APK, and attaches these files to the release:
+- `movie-countdown.apk` — installable, debug-signed Android APK for sideloading/testing (not a Play Store release)
+- `movie-countdown-web.zip` — static web/PWA build
+- `SHA256SUMS.txt` — checksums for both downloads
+
+Watch the build at: `https://github.com/YOUR_USERNAME/YOUR_REPO/actions`. Pushes to `main`, pull requests, and manual workflow runs also build and retain downloadable CI artifacts without publishing a release.
 
 ### Step 4 — Download and install the APK
 
 1. Go to your repo → **Releases** (right sidebar)
-2. Download `movie-countdown-debug.apk`
+2. Download `movie-countdown.apk`
 3. Transfer to your Android phone (AirDrop, Google Drive, USB, etc.)
 4. On Android: **Settings → Security → Install unknown apps** → allow your browser/Files app
 5. Open the APK and tap Install

@@ -1,82 +1,107 @@
-name: Build Android APK
+name: Build and release Movie Countdown
 
 on:
   push:
     branches: [main]
+    tags: ["v*.*.*"]
+  pull_request:
+    branches: [main]
   workflow_dispatch:
 
-jobs:
-  build-apk:
-    name: Build Android APK
-    runs-on: ubuntu-latest
+permissions:
+  contents: read
 
+jobs:
+  build:
+    name: Build web app and Android APK
+    runs-on: ubuntu-latest
     steps:
       - name: Checkout
         uses: actions/checkout@v4
 
-      - name: Setup Node 20
+      - name: Set up Node.js
         uses: actions/setup-node@v4
         with:
           node-version: 20
           cache: npm
 
-      - name: Setup Java 17
+      - name: Set up Java 17
         uses: actions/setup-java@v4
         with:
           java-version: 17
           distribution: temurin
+          cache: gradle
 
-      - name: Setup Android SDK
+      - name: Set up Android SDK
         uses: android-actions/setup-android@v3
 
       - name: Accept Android SDK licenses
         run: yes | sdkmanager --licenses || true
 
       - name: Install dependencies
-        run: npm install
+        run: npm ci
 
-      - name: Build web app (mobile config)
+      - name: Type-check
+        run: npm run typecheck
+
+      - name: Build web app
+        run: npm run build
+
+      - name: Package web app
+        run: zip -r movie-countdown-web.zip dist
+
+      - name: Build Android app assets
         run: npm run build:mobile
 
-      - name: Sync Capacitor
+      - name: Sync Capacitor Android project
         run: npx cap sync android
 
-      - name: Make Gradle executable
-        run: chmod +x android/gradlew
-
-      - name: Build debug APK
-        run: ./gradlew assembleDebug
+      - name: Build installable Android APK
+        run: |
+          VERSION="${GITHUB_REF_NAME#v}"
+          if [[ ! "$VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+            VERSION="$(node -p 'require("../package.json").version')"
+          fi
+          ./gradlew --no-daemon assembleDebug \
+            -PappVersionName="$VERSION" \
+            -PappVersionCode="$GITHUB_RUN_NUMBER"
         working-directory: android
 
-      - name: Upload APK artifact
+      - name: Prepare distributable files
+        run: |
+          mkdir -p release-assets
+          cp android/app/build/outputs/apk/debug/app-debug.apk release-assets/movie-countdown.apk
+          cp movie-countdown-web.zip release-assets/
+          (cd release-assets && sha256sum movie-countdown.apk movie-countdown-web.zip > SHA256SUMS.txt)
+
+      - name: Upload build artifacts
         uses: actions/upload-artifact@v4
         with:
-          name: movie-countdown-debug.apk
-          path: android/app/build/outputs/apk/debug/app-debug.apk
+          name: movie-countdown-${{ github.run_number }}
+          path: release-assets/
+          if-no-files-found: error
           retention-days: 30
 
-      - name: Create Release
-        if: github.ref == 'refs/heads/main'
+  release:
+    name: Publish GitHub Release
+    needs: build
+    if: startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - name: Download distributable files
+        uses: actions/download-artifact@v4
+        with:
+          name: movie-countdown-${{ github.run_number }}
+          path: release-assets
+
+      - name: Publish versioned release
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: build-${{ github.run_number }}
-          name: "Movie Countdown v${{ github.run_number }}"
-          body: |
-            ## 📱 Movie Countdown Widget — Android APK
-
-            ### Install
-            1. Download `movie-countdown-debug.apk` below
-            2. On your Android phone: Settings → Security → Allow unknown sources
-            3. Open the APK and install
-            4. Open the app and add your widgets
-            5. Long-press your home screen → Widgets → Movie Countdown
-
-            ### What's in this build
-            - Movie & TV countdown widget on your home screen
-            - Auto-advances to next episode when one airs
-            - Live countdown updating every 10 seconds
-          files: android/app/build/outputs/apk/debug/app-debug.apk
+          tag_name: ${{ github.ref_name }}
+          name: Movie Countdown ${{ github.ref_name }}
+          generate_release_notes: true
           draft: false
           prerelease: false
-        env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          files: release-assets/*
