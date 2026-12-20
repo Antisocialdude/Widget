@@ -1032,25 +1032,6 @@ export default function App() {
               </div>
             )}
 
-            <div className="glass-panel rounded-2xl p-5 space-y-3">
-              <div className="flex items-center gap-2">
-                <div className="w-8 h-8 rounded-lg bg-violet-600/20 text-violet-400 flex items-center justify-center text-sm font-bold">
-                  A
-                </div>
-                <h3 className="text-sm font-semibold text-white/70 uppercase tracking-wider">
-                  Android via GitHub
-                </h3>
-              </div>
-              <ol className="space-y-2 text-sm text-white/45 list-decimal pl-5">
-                <li>Push this repo to GitHub.</li>
-                <li>Enable GitHub Pages in your repo settings.</li>
-                <li>Open the Pages URL on Android Chrome.</li>
-                <li>Tap Install App or use Chrome → Add to Home screen.</li>
-              </ol>
-              <p className="text-[11px] text-white/25">
-                This gives you an installable Android app experience from GitHub Pages.
-              </p>
-            </div>
           </div>
         </div>
       </main>
