@@ -15,6 +15,6 @@ public class MainActivity extends BridgeActivity {
     public void onResume() {
         super.onResume();
         CountdownWidget.updateAllWidgets(this);
-        CountdownWidget.scheduleUpdates(this);
+        CountdownWidget.ensureRunning(this);
     }
 }

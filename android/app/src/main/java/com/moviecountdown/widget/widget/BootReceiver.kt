@@ -10,7 +10,7 @@ class BootReceiver : BroadcastReceiver() {
             Intent.ACTION_BOOT_COMPLETED,
             Intent.ACTION_MY_PACKAGE_REPLACED -> {
                 CountdownWidget.updateAllWidgets(context)
-                CountdownWidget.scheduleUpdates(context)
+                CountdownWidget.ensureRunning(context)
             }
         }
     }

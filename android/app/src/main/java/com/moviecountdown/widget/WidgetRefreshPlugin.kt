@@ -12,7 +12,7 @@ class WidgetRefreshPlugin : Plugin() {
     @PluginMethod
     fun refresh(call: PluginCall) {
         CountdownWidget.updateAllWidgets(context)
-        CountdownWidget.scheduleUpdates(context)
+        CountdownWidget.ensureRunning(context)
         call.resolve()
     }
 }
