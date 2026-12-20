@@ -9,6 +9,7 @@ import android.content.Context
 import android.content.Intent
 import android.graphics.BitmapFactory
 import android.os.Build
+import android.os.PowerManager
 import android.os.SystemClock
 import android.widget.RemoteViews
 import com.moviecountdown.widget.MainActivity
@@ -30,6 +31,7 @@ class CountdownWidget : AppWidgetProvider() {
         private const val KEY_WIDGETS = "countdown_widgets_v2"
         private const val DAY_MS = 86_400_000L
 
+        @JvmStatic
         fun updateAllWidgets(context: Context) {
             val manager = AppWidgetManager.getInstance(context)
             val ids = manager.getAppWidgetIds(ComponentName(context, CountdownWidget::class.java))
@@ -42,31 +44,84 @@ class CountdownWidget : AppWidgetProvider() {
             }
         }
 
-        fun scheduleUpdates(context: Context) {
-            val manager = context.getSystemService(Context.ALARM_SERVICE) as AlarmManager
-            val intent = Intent(context, CountdownWidget::class.java).apply { action = ACTION_UPDATE_WIDGET }
-            val pending = PendingIntent.getBroadcast(
+        private fun getUpdatePendingIntent(context: Context): PendingIntent {
+            val intent = Intent(context, CountdownWidget::class.java).apply {
+                action = ACTION_UPDATE_WIDGET
+                `package` = context.packageName
+            }
+            return PendingIntent.getBroadcast(
                 context, 0, intent,
                 PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
-            )
-            // Refresh the four independent countdown fields. Android may batch widget
-            // broadcasts to protect battery life, so the launcher controls the exact cadence.
-            manager.setInexactRepeating(
-                AlarmManager.ELAPSED_REALTIME,
-                SystemClock.elapsedRealtime() + 1_000L,
-                1_000L,
-                pending
             )
         }
 
+        private fun canUseExactAlarms(manager: AlarmManager): Boolean {
+            return if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+                manager.canScheduleExactAlarms()
+            } else {
+                true
+            }
+        }
+
+        private fun isCountdownActive(widget: WidgetData, now: Long = System.currentTimeMillis()): Boolean {
+            return when (widget) {
+                is MovieWidgetData -> {
+                    val target = countdownTarget(widget.releaseDate)
+                    target != null && target > now
+                }
+                is TvWidgetData -> widget.episodes.any { ep ->
+                    ep.airDate?.let { (parseDate(it)?.time ?: 0L) > now } == true
+                }
+            }
+        }
+
+        @JvmStatic
+        fun scheduleUpdates(context: Context) {
+            val appContext = context.applicationContext
+            val widgetManager = AppWidgetManager.getInstance(appContext)
+            val ids = widgetManager.getAppWidgetIds(ComponentName(appContext, CountdownWidget::class.java))
+            if (ids.isEmpty()) {
+                cancelUpdates(appContext)
+                return
+            }
+
+            val widgets = loadWidgets(appContext)
+            val hasActive = widgets.firstOrNull()?.let { isCountdownActive(it) } == true
+            if (!hasActive) {
+                cancelUpdates(appContext)
+                return
+            }
+
+            val manager = appContext.getSystemService(Context.ALARM_SERVICE) as AlarmManager
+            val powerManager = appContext.getSystemService(Context.POWER_SERVICE) as? PowerManager
+            val isScreenOn = powerManager?.isInteractive ?: true
+            val pending = getUpdatePendingIntent(appContext)
+
+            val now = System.currentTimeMillis()
+            val delayMs = if (isScreenOn) {
+                // Align ticks to the next whole second so countdown matches wall clock.
+                (1_000L - (now % 1_000L)).coerceIn(200L, 1_000L)
+            } else {
+                // Non-wakeup 60s cadence while screen is off; delivers immediately when screen wakes.
+                (60_000L - (now % 60_000L)).coerceIn(1_000L, 60_000L)
+            }
+            val triggerAt = SystemClock.elapsedRealtime() + delayMs
+
+            try {
+                if (canUseExactAlarms(manager)) {
+                    manager.setExact(AlarmManager.ELAPSED_REALTIME, triggerAt, pending)
+                } else {
+                    manager.setWindow(AlarmManager.ELAPSED_REALTIME, triggerAt, 1_000L, pending)
+                }
+            } catch (_: SecurityException) {
+                manager.set(AlarmManager.ELAPSED_REALTIME, triggerAt, pending)
+            }
+        }
+
+        @JvmStatic
         fun cancelUpdates(context: Context) {
             val manager = context.getSystemService(Context.ALARM_SERVICE) as AlarmManager
-            val intent = Intent(context, CountdownWidget::class.java).apply { action = ACTION_UPDATE_WIDGET }
-            val pending = PendingIntent.getBroadcast(
-                context, 0, intent,
-                PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
-            )
-            manager.cancel(pending)
+            manager.cancel(getUpdatePendingIntent(context))
         }
 
         private fun loadWidgets(context: Context): List<WidgetData> {
@@ -214,7 +269,11 @@ class CountdownWidget : AppWidgetProvider() {
 
     override fun onReceive(context: Context, intent: Intent) {
         when (intent.action) {
-            AppWidgetManager.ACTION_APPWIDGET_UPDATE, ACTION_UPDATE_WIDGET -> {
+            AppWidgetManager.ACTION_APPWIDGET_UPDATE,
+            ACTION_UPDATE_WIDGET,
+            Intent.ACTION_TIME_CHANGED,
+            Intent.ACTION_TIMEZONE_CHANGED,
+            Intent.ACTION_DATE_CHANGED -> {
                 val pending = goAsync()
                 Thread {
                     try {
@@ -227,6 +286,7 @@ class CountdownWidget : AppWidgetProvider() {
                         } else {
                             ids.forEach { id -> renderWidget(context, manager, id, widgets) }
                         }
+                        scheduleUpdates(context)
                     } finally {
                         pending.finish()
                     }
@@ -241,8 +301,7 @@ class CountdownWidget : AppWidgetProvider() {
         appWidgetManager: AppWidgetManager,
         appWidgetIds: IntArray
     ) {
-        // onReceive handles normal update broadcasts asynchronously so image downloads
-        // happen off the main thread and the broadcast remains alive until rendering ends.
+        scheduleUpdates(context)
     }
 
     override fun onEnabled(context: Context) {
