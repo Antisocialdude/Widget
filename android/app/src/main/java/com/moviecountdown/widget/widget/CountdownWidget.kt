@@ -370,7 +370,7 @@ class CountdownWidget : AppWidgetProvider() {
                         R.id.widget_episode,
                         "S${widget.seasonNumber} E${next.episodeNumber}$suffix"
                     )
-                    views.setTextColor(R.id.widget_episode, 0xCCA78BFA.toInt())
+                    views.setTextColor(R.id.widget_episode, 0xD4A78BFA.toInt())
                     views.setViewVisibility(R.id.widget_episode, android.view.View.VISIBLE)
                     setCountdown(views, nextAirDate)
                 }
@@ -404,6 +404,8 @@ class CountdownWidget : AppWidgetProvider() {
         views.setOnClickPendingIntent(R.id.widget_root, launch)
 
         if (widgets.isEmpty()) {
+            views.setImageViewResource(R.id.widget_backdrop, 0)
+            views.setImageViewResource(R.id.widget_logo, 0)
             views.setViewVisibility(R.id.widget_logo, android.view.View.GONE)
             views.setTextViewText(R.id.widget_title, "Movie Countdown")
             views.setViewVisibility(R.id.widget_title, android.view.View.VISIBLE)
@@ -422,13 +424,18 @@ class CountdownWidget : AppWidgetProvider() {
         val widget = widgets[0]
         views.setTextViewText(R.id.widget_title, widget.title)
         val backdrop = loadBitmap(context, widget.backdropUrl)
-        if (backdrop != null) views.setImageViewBitmap(R.id.widget_backdrop, backdrop)
+        if (backdrop != null) {
+            views.setImageViewBitmap(R.id.widget_backdrop, backdrop)
+        } else {
+            views.setImageViewResource(R.id.widget_backdrop, 0)
+        }
         val logo = loadBitmap(context, widget.logoUrl)
         if (logo != null) {
             views.setImageViewBitmap(R.id.widget_logo, logo)
             views.setViewVisibility(R.id.widget_logo, android.view.View.VISIBLE)
             views.setViewVisibility(R.id.widget_title, android.view.View.GONE)
         } else {
+            views.setImageViewResource(R.id.widget_logo, 0)
             views.setViewVisibility(R.id.widget_logo, android.view.View.GONE)
             views.setViewVisibility(R.id.widget_title, android.view.View.VISIBLE)
         }

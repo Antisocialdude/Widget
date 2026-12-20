@@ -5,6 +5,8 @@ import {
   getImages,
   getDetails,
   getSeason,
+  getReleaseDates,
+  extractMovieReleaseDates,
   getImageUrl,
   type SearchResult,
   type ImageItem,
@@ -24,6 +26,7 @@ interface MovieWidget {
   kind: "movie";
   title: string;
   releaseDate: string;
+  releaseType?: "cinema" | "digital";
   logoUrl: string | null;
   backdropUrl: string;
 }
@@ -363,6 +366,9 @@ export default function App() {
   const [selectedBackdrop, setSelectedBackdrop] = useState<string | null>(null);
   const [selectedLogo, setSelectedLogo] = useState<string | null>(null);
   const [releaseDate, setReleaseDate] = useState("");
+  const [releaseType, setReleaseType] = useState<"cinema" | "digital">("cinema");
+  const [cinemaDate, setCinemaDate] = useState("");
+  const [digitalDate, setDigitalDate] = useState("");
   const [loadingImages, setLoadingImages] = useState(false);
 
   // TV state
@@ -378,6 +384,7 @@ export default function App() {
   });
   const [installPrompt, setInstallPrompt] = useState<DeferredPromptEvent | null>(null);
   const [isInstalled, setIsInstalled] = useState(false);
+  const [confirmDeleteId, setConfirmDeleteId] = useState<number | null>(null);
   const widgetsInitialized = useRef(false);
 
   const searchTimeout = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -462,6 +469,9 @@ export default function App() {
     setSelectedBackdrop(null);
     setSelectedLogo(null);
     setReleaseDate("");
+    setReleaseType("cinema");
+    setCinemaDate("");
+    setDigitalDate("");
     setSeasons([]);
     setEpisodes([]);
     setSelectedSeasonNum(null);
@@ -474,6 +484,9 @@ export default function App() {
     setLogos([]);
     setSelectedBackdrop(null);
     setSelectedLogo(null);
+    setReleaseType("cinema");
+    setCinemaDate("");
+    setDigitalDate("");
     setSeasons([]);
     setEpisodes([]);
     setSelectedSeasonNum(null);
@@ -481,11 +494,17 @@ export default function App() {
     const mediaType = item.media_type === "tv" ? "tv" : "movie";
     const date = mediaType === "movie" ? item.release_date : item.first_air_date;
     setReleaseDate(date || "");
+    if (mediaType === "movie") {
+      setCinemaDate(date || "");
+    }
 
     try {
-      const [images, details] = await Promise.all([
+      const [images, details, releaseDatesRes] = await Promise.all([
         getImages(apiKey, mediaType as "movie" | "tv", item.id),
         getDetails(apiKey, mediaType as "movie" | "tv", item.id),
+        mediaType === "movie"
+          ? getReleaseDates(apiKey, item.id).catch(() => null)
+          : Promise.resolve(null),
       ]);
 
       setBackdrops(images.backdrops || []);
@@ -500,12 +519,27 @@ export default function App() {
       }
       if (images.logos.length > 0) setSelectedLogo(images.logos[0].file_path);
 
-      if (mediaType === "movie" && details.release_date) setReleaseDate(details.release_date);
-      else if (mediaType === "tv" && details.first_air_date) setReleaseDate(details.first_air_date);
+      if (mediaType === "movie") {
+        const extracted = extractMovieReleaseDates(releaseDatesRes, details.release_date || date);
+        setCinemaDate(extracted.cinema);
+        setDigitalDate(extracted.digital);
+        setReleaseDate(extracted.cinema || details.release_date || date || "");
+      } else if (details.first_air_date) {
+        setReleaseDate(details.first_air_date);
+      }
     } catch (err) {
       console.error(err);
     } finally {
       setLoadingImages(false);
+    }
+  };
+
+  const handleReleaseTypeChange = (type: "cinema" | "digital") => {
+    setReleaseType(type);
+    if (type === "cinema") {
+      setReleaseDate(cinemaDate);
+    } else {
+      setReleaseDate(digitalDate);
     }
   };
 
@@ -559,6 +593,7 @@ export default function App() {
         kind: "movie",
         title,
         releaseDate,
+        releaseType,
         logoUrl,
         backdropUrl,
       };
@@ -568,8 +603,18 @@ export default function App() {
     resetSelection();
   };
 
+  const handleSetActiveWidget = (id: number) => {
+    setWidgets((prev) => {
+      const target = prev.find((w) => w.id === id);
+      if (!target) return prev;
+      return [target, ...prev.filter((w) => w.id !== id)];
+    });
+    setConfirmDeleteId(null);
+  };
+
   const handleDeleteWidget = (id: number) => {
     setWidgets((prev) => prev.filter((w) => w.id !== id));
+    setConfirmDeleteId((curr) => (curr === id ? null : curr));
   };
 
   const handleInstallApp = async () => {
@@ -939,10 +984,51 @@ export default function App() {
                 <h2 className="text-sm font-semibold text-white/70 uppercase tracking-wider">
                   Release Date
                 </h2>
+
+                <div className="grid grid-cols-2 gap-2">
+                  {(["cinema", "digital"] as const).map((type) => {
+                    const optionDate = type === "cinema" ? cinemaDate : digitalDate;
+                    const isSelected = releaseType === type;
+                    return (
+                      <button
+                        key={type}
+                        onClick={() => handleReleaseTypeChange(type)}
+                        className={`p-3 rounded-xl border text-left transition-all ${
+                          isSelected
+                            ? "bg-violet-600/25 border-violet-500 ring-1 ring-violet-500/40"
+                            : "bg-white/5 border-white/10 hover:bg-white/10"
+                        }`}
+                      >
+                        <div className="text-xs font-bold text-white">
+                          {type === "cinema" ? "Cinema Release" : "Digital Release"}
+                        </div>
+                        <div
+                          className={`text-[11px] mt-0.5 ${
+                            optionDate ? "text-white/60" : "text-white/30 italic"
+                          }`}
+                        >
+                          {optionDate ? formatDate(optionDate) : "Not announced"}
+                        </div>
+                      </button>
+                    );
+                  })}
+                </div>
+
+                {releaseType === "digital" && !digitalDate && (
+                  <p className="text-[11px] text-amber-300/80">
+                    No digital release date is listed on TMDB yet — enter one manually below or switch back to Cinema.
+                  </p>
+                )}
+
                 <input
                   type="date"
                   value={releaseDate}
-                  onChange={(e) => setReleaseDate(e.target.value)}
+                  onChange={(e) => {
+                    const val = e.target.value;
+                    setReleaseDate(val);
+                    if (releaseType === "cinema") setCinemaDate(val);
+                    else setDigitalDate(val);
+                  }}
                   className="w-full px-4 py-2.5 bg-white/5 border border-white/10 rounded-xl text-white focus:outline-none focus:border-violet-500 text-sm"
                 />
               </div>
@@ -986,21 +1072,67 @@ export default function App() {
                 <h2 className="text-sm font-semibold text-white/40 uppercase tracking-wider">
                   {selectedItem ? "Your Widgets" : "Your Countdown Widgets"}
                 </h2>
-                <div className="space-y-4">
-                  {widgets.map((w) => (
-                    <div key={w.id} className="relative group/widget">
-                      <div className="flex justify-center">
-                        <WidgetRenderer widget={w} />
+                <div className="space-y-5">
+                  {widgets.map((w, index) => {
+                    const isHomeWidget = index === 0;
+                    const isConfirmingDelete = confirmDeleteId === w.id;
+                    return (
+                      <div key={w.id} className="space-y-2">
+                        <div className="flex justify-center">
+                          <WidgetRenderer widget={w} />
+                        </div>
+
+                        <div className="max-w-[440px] mx-auto flex items-center justify-between gap-2 px-1">
+                          <div className="flex items-center gap-2 min-w-0">
+                            {isHomeWidget ? (
+                              <span className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-emerald-500/15 border border-emerald-500/25 text-emerald-400 text-[11px] font-semibold whitespace-nowrap">
+                                <span className="w-1.5 h-1.5 rounded-full bg-emerald-400" />
+                                Home Screen
+                              </span>
+                            ) : (
+                              <button
+                                onClick={() => handleSetActiveWidget(w.id)}
+                                className="px-2.5 py-1.5 rounded-lg bg-violet-600/20 hover:bg-violet-600 border border-violet-500/30 text-violet-300 hover:text-white text-[11px] font-semibold transition whitespace-nowrap"
+                              >
+                                Use on Home Screen
+                              </button>
+                            )}
+                            {w.kind === "movie" && w.releaseType && (
+                              <span className="text-[11px] text-white/40 font-medium truncate">
+                                {w.releaseType === "digital" ? "Digital" : "Cinema"}
+                              </span>
+                            )}
+                          </div>
+
+                          <div className="flex items-center gap-1.5 shrink-0">
+                            {isConfirmingDelete ? (
+                              <>
+                                <button
+                                  onClick={() => handleDeleteWidget(w.id)}
+                                  className="px-2.5 py-1.5 rounded-lg bg-red-600 hover:bg-red-500 text-white text-[11px] font-semibold transition"
+                                >
+                                  Confirm
+                                </button>
+                                <button
+                                  onClick={() => setConfirmDeleteId(null)}
+                                  className="px-2.5 py-1.5 rounded-lg bg-white/5 hover:bg-white/10 text-white/60 text-[11px] font-semibold transition"
+                                >
+                                  Cancel
+                                </button>
+                              </>
+                            ) : (
+                              <button
+                                onClick={() => setConfirmDeleteId(w.id)}
+                                className="px-2.5 py-1.5 rounded-lg bg-white/5 hover:bg-red-600/80 border border-white/10 text-white/60 hover:text-white text-[11px] font-semibold transition"
+                              >
+                                Delete
+                              </button>
+                            )}
+                          </div>
+                        </div>
                       </div>
-                      <button
-                        onClick={() => handleDeleteWidget(w.id)}
-                        className="absolute top-2 right-2 w-7 h-7 rounded-full bg-black/60 hover:bg-red-600 text-white/60 hover:text-white flex items-center justify-center opacity-0 group-hover/widget:opacity-100 transition-all text-sm"
-                        title="Delete widget"
-                      >
-                        ✕
-                      </button>
-                    </div>
-                  ))}
+                    );
+                  })}
                 </div>
               </div>
             )}

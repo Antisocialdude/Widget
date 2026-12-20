@@ -35,11 +35,11 @@
         android:background="@drawable/widget_border"
         android:contentDescription="@null" />
 
-    <!-- Top-left logo (matches max-h-[60px] max-w-[55%] in app card) -->
+    <!-- Top-left logo (sized to match ~55% width and ~60px height in app card) -->
     <ImageView
         android:id="@+id/widget_logo"
-        android:layout_width="180dp"
-        android:layout_height="50dp"
+        android:layout_width="215dp"
+        android:layout_height="64dp"
         android:layout_alignParentTop="true"
         android:layout_alignParentStart="true"
         android:layout_marginStart="20dp"
@@ -51,18 +51,18 @@
     <!-- Fallback text title when no logo is selected -->
     <TextView
         android:id="@+id/widget_title"
-        android:layout_width="220dp"
+        android:layout_width="240dp"
         android:layout_height="wrap_content"
         android:layout_alignParentTop="true"
         android:layout_alignParentStart="true"
         android:layout_marginStart="20dp"
-        android:layout_marginTop="16dp"
+        android:layout_marginTop="18dp"
         android:text="Movie Countdown"
         android:textColor="#FFFFFF"
-        android:textSize="19sp"
+        android:textSize="22sp"
         android:fontFamily="sans-serif-black"
         android:textAllCaps="true"
-        android:letterSpacing="-0.02"
+        android:letterSpacing="-0.01"
         android:maxLines="2"
         android:ellipsize="end"
         android:shadowColor="#CC000000"
@@ -99,8 +99,8 @@
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:text=""
-            android:textColor="#80FFFFFF"
-            android:textSize="11sp"
+            android:textColor="#99FFFFFF"
+            android:textSize="12sp"
             android:fontFamily="sans-serif-medium"
             android:letterSpacing="0.03"
             android:includeFontPadding="false"
@@ -117,8 +117,8 @@
             android:visibility="gone">
 
             <ImageView
-                android:layout_width="6dp"
-                android:layout_height="6dp"
+                android:layout_width="7dp"
+                android:layout_height="7dp"
                 android:background="@drawable/widget_status_dot"
                 android:layout_marginEnd="6dp"
                 android:contentDescription="@null" />
@@ -129,7 +129,7 @@
                 android:layout_height="wrap_content"
                 android:text=""
                 android:textColor="#E634D399"
-                android:textSize="13sp"
+                android:textSize="15sp"
                 android:textStyle="bold"
                 android:includeFontPadding="false"
                 android:shadowColor="#99000000"
@@ -138,7 +138,7 @@
                 android:shadowRadius="4" />
         </LinearLayout>
 
-        <!-- Left-aligned countdown row with NO colons (matches gap-5 in app card) -->
+        <!-- Left-aligned countdown row with NO colons (matches in-app card scale) -->
         <LinearLayout
             android:id="@+id/widget_countdown_row"
             android:layout_width="wrap_content"
@@ -152,17 +152,17 @@
                 android:layout_height="wrap_content"
                 android:orientation="vertical"
                 android:gravity="center_horizontal"
-                android:layout_marginEnd="20dp">
+                android:layout_marginEnd="24dp">
                 <TextView
                     android:id="@+id/widget_days"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:text="00"
                     android:textColor="#FFFFFF"
-                    android:textSize="26sp"
+                    android:textSize="30sp"
                     android:fontFamily="sans-serif-black"
                     android:fontFeatureSettings="tnum"
-                    android:letterSpacing="-0.03"
+                    android:letterSpacing="-0.01"
                     android:includeFontPadding="false"
                     android:shadowColor="#80000000"
                     android:shadowDx="0"
@@ -172,8 +172,8 @@
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:text="DAYS"
-                    android:textColor="#66FFFFFF"
-                    android:textSize="8sp"
+                    android:textColor="#7AFFFFFF"
+                    android:textSize="9sp"
                     android:textStyle="bold"
                     android:textAllCaps="true"
                     android:letterSpacing="0.18"
@@ -186,17 +186,17 @@
                 android:layout_height="wrap_content"
                 android:orientation="vertical"
                 android:gravity="center_horizontal"
-                android:layout_marginEnd="20dp">
+                android:layout_marginEnd="24dp">
                 <TextView
                     android:id="@+id/widget_hours"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:text="00"
                     android:textColor="#FFFFFF"
-                    android:textSize="26sp"
+                    android:textSize="30sp"
                     android:fontFamily="sans-serif-black"
                     android:fontFeatureSettings="tnum"
-                    android:letterSpacing="-0.03"
+                    android:letterSpacing="-0.01"
                     android:includeFontPadding="false"
                     android:shadowColor="#80000000"
                     android:shadowDx="0"
@@ -206,8 +206,8 @@
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:text="HOURS"
-                    android:textColor="#66FFFFFF"
-                    android:textSize="8sp"
+                    android:textColor="#7AFFFFFF"
+                    android:textSize="9sp"
                     android:textStyle="bold"
                     android:textAllCaps="true"
                     android:letterSpacing="0.18"
@@ -220,17 +220,17 @@
                 android:layout_height="wrap_content"
                 android:orientation="vertical"
                 android:gravity="center_horizontal"
-                android:layout_marginEnd="20dp">
+                android:layout_marginEnd="24dp">
                 <TextView
                     android:id="@+id/widget_minutes"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:text="00"
                     android:textColor="#FFFFFF"
-                    android:textSize="26sp"
+                    android:textSize="30sp"
                     android:fontFamily="sans-serif-black"
                     android:fontFeatureSettings="tnum"
-                    android:letterSpacing="-0.03"
+                    android:letterSpacing="-0.01"
                     android:includeFontPadding="false"
                     android:shadowColor="#80000000"
                     android:shadowDx="0"
@@ -240,8 +240,8 @@
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:text="MINS"
-                    android:textColor="#66FFFFFF"
-                    android:textSize="8sp"
+                    android:textColor="#7AFFFFFF"
+                    android:textSize="9sp"
                     android:textStyle="bold"
                     android:textAllCaps="true"
                     android:letterSpacing="0.18"
@@ -260,10 +260,10 @@
                     android:layout_height="wrap_content"
                     android:text="00"
                     android:textColor="#FFFFFF"
-                    android:textSize="26sp"
+                    android:textSize="30sp"
                     android:fontFamily="sans-serif-black"
                     android:fontFeatureSettings="tnum"
-                    android:letterSpacing="-0.03"
+                    android:letterSpacing="-0.01"
                     android:includeFontPadding="false"
                     android:shadowColor="#80000000"
                     android:shadowDx="0"
@@ -273,8 +273,8 @@
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:text="SECS"
-                    android:textColor="#66FFFFFF"
-                    android:textSize="8sp"
+                    android:textColor="#7AFFFFFF"
+                    android:textSize="9sp"
                     android:textStyle="bold"
                     android:textAllCaps="true"
                     android:letterSpacing="0.18"
@@ -289,14 +289,14 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:text=""
-            android:textColor="#CCA78BFA"
-            android:textSize="10sp"
+            android:textColor="#D4A78BFA"
+            android:textSize="11sp"
             android:fontFamily="sans-serif-medium"
             android:letterSpacing="0.02"
             android:maxLines="1"
             android:ellipsize="end"
             android:includeFontPadding="false"
-            android:layout_marginTop="6dp"
+            android:layout_marginTop="7dp"
             android:visibility="gone" />
     </LinearLayout>
 </RelativeLayout>

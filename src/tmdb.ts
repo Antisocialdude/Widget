@@ -101,3 +101,70 @@ export async function getSeason(
   if (!res.ok) throw new Error("Failed to fetch season details");
   return res.json();
 }
+
+export interface ReleaseDateEntry {
+  certification: string;
+  note: string;
+  release_date: string;
+  type: number; // 1=Premiere, 2=Theatrical(limited), 3=Theatrical, 4=Digital, 5=Physical, 6=TV
+}
+
+export interface CountryReleaseDates {
+  iso_3166_1: string;
+  release_dates: ReleaseDateEntry[];
+}
+
+export interface ReleaseDatesResponse {
+  id: number;
+  results: CountryReleaseDates[];
+}
+
+export async function getReleaseDates(
+  apiKey: string,
+  movieId: number
+): Promise<ReleaseDatesResponse> {
+  const url = `https://api.themoviedb.org/3/movie/${movieId}/release_dates?api_key=${apiKey}`;
+  const res = await fetch(url);
+  if (!res.ok) throw new Error("Failed to fetch release dates");
+  return res.json();
+}
+
+function earliestDateByType(
+  results: CountryReleaseDates[],
+  types: number[],
+  preferredCountry = "US"
+): string {
+  const normalize = (iso: string) => (iso ? iso.slice(0, 10) : "");
+  const pickEarliest = (entries: ReleaseDateEntry[]) =>
+    entries
+      .map((e) => normalize(e.release_date))
+      .filter((d) => /^\d{4}-\d{2}-\d{2}$/.test(d))
+      .sort()[0] || "";
+
+  for (const type of types) {
+    const preferred = results.find((r) => r.iso_3166_1 === preferredCountry);
+    if (preferred) {
+      const match = pickEarliest(preferred.release_dates.filter((e) => e.type === type));
+      if (match) return match;
+    }
+
+    const globalMatches = results.flatMap((r) =>
+      r.release_dates.filter((e) => e.type === type)
+    );
+    const match = pickEarliest(globalMatches);
+    if (match) return match;
+  }
+
+  return "";
+}
+
+export function extractMovieReleaseDates(
+  data: ReleaseDatesResponse | null,
+  fallbackDate?: string
+): { cinema: string; digital: string } {
+  const results = data?.results || [];
+  const cinema = earliestDateByType(results, [3, 2]) || fallbackDate || "";
+  const digital = earliestDateByType(results, [4]);
+  return { cinema, digital };
+}
+
