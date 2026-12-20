@@ -9,7 +9,7 @@ android {
         targetSdkVersion rootProject.ext.targetSdkVersion
         // CI supplies a monotonically increasing code and a release tag version.
         // Local Android Studio builds keep the stable defaults below.
-        versionCode (project.findProperty('appVersionCode') ?: '1').toInteger()
+        versionCode((project.findProperty('appVersionCode') ?: '1').toInteger())
         versionName project.findProperty('appVersionName') ?: '1.0.0'
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
         aaptOptions {
