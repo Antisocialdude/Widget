@@ -29,6 +29,7 @@ interface MovieWidget {
   releaseType?: "cinema" | "digital";
   logoUrl: string | null;
   backdropUrl: string;
+  flipBackdrop?: boolean;
 }
 
 interface TvWidget {
@@ -37,6 +38,7 @@ interface TvWidget {
   title: string;
   logoUrl: string | null;
   backdropUrl: string;
+  flipBackdrop?: boolean;
   seasonNumber: number;
   episodes: EpisodeData[];
 }
@@ -105,7 +107,12 @@ function MovieCountdownWidget({ widget }: { widget: MovieWidget }) {
   const isPast = timeLeft.total <= 0;
 
   return (
-    <WidgetShell logoUrl={widget.logoUrl} backdropUrl={widget.backdropUrl} title={widget.title}>
+    <WidgetShell
+      logoUrl={widget.logoUrl}
+      backdropUrl={widget.backdropUrl}
+      title={widget.title}
+      flipBackdrop={widget.flipBackdrop}
+    >
       <p className="text-[11px] font-semibold text-white/50 tracking-wider">
         {formatDate(widget.releaseDate)}
       </p>
@@ -141,7 +148,12 @@ function TvCountdownWidget({ widget }: { widget: TvWidget }) {
       ? `S${widget.seasonNumber} E${lastEp.episode_number}: ${lastEp.name}`
       : `Season ${widget.seasonNumber}`;
     return (
-      <WidgetShell logoUrl={widget.logoUrl} backdropUrl={widget.backdropUrl} title={widget.title}>
+      <WidgetShell
+        logoUrl={widget.logoUrl}
+        backdropUrl={widget.backdropUrl}
+        title={widget.title}
+        flipBackdrop={widget.flipBackdrop}
+      >
         <div className="pt-0.5">
           <span className="text-sm font-bold text-emerald-400/90 drop-shadow-md flex items-center gap-1.5">
             <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse" />
@@ -157,7 +169,12 @@ function TvCountdownWidget({ widget }: { widget: TvWidget }) {
   void now; // used via nextEp/lastEp dependency
 
   return (
-    <WidgetShell logoUrl={widget.logoUrl} backdropUrl={widget.backdropUrl} title={widget.title}>
+    <WidgetShell
+      logoUrl={widget.logoUrl}
+      backdropUrl={widget.backdropUrl}
+      title={widget.title}
+      flipBackdrop={widget.flipBackdrop}
+    >
       <p className="text-[11px] font-semibold text-white/50 tracking-wider">
         {formatDate(nextEp.air_date!)}
       </p>
@@ -175,21 +192,25 @@ function WidgetShell({
   logoUrl,
   backdropUrl,
   title,
+  flipBackdrop,
   children,
 }: {
   logoUrl: string | null;
   backdropUrl: string;
   title: string;
+  flipBackdrop?: boolean;
   children: React.ReactNode;
 }) {
   return (
     <div className="widget-card relative w-full max-w-[440px] aspect-[16/9] rounded-[24px] overflow-hidden shadow-2xl shadow-black/80 group cursor-default">
-      <img
-        src={backdropUrl}
-        alt=""
-        className="absolute inset-0 w-full h-full object-cover group-hover:scale-105 transition-transform duration-[2000ms]"
-        crossOrigin="anonymous"
-      />
+      <div className={`absolute inset-0 ${flipBackdrop ? "-scale-x-100" : ""}`}>
+        <img
+          src={backdropUrl}
+          alt=""
+          className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-[2000ms]"
+          crossOrigin="anonymous"
+        />
+      </div>
       <div className="absolute inset-0 bg-gradient-to-r from-black/80 via-black/20 to-transparent" />
       <div className="absolute inset-0 bg-gradient-to-t from-black/90 via-black/10 to-black/10" />
       <div className="absolute inset-px rounded-[23px] ring-1 ring-white/10 pointer-events-none" />
@@ -308,6 +329,7 @@ function PreviewWidget({
   selectedItem,
   selectedBackdrop,
   selectedLogo,
+  flipBackdrop,
   releaseDate,
   selectedSeasonNum,
   episodes,
@@ -315,6 +337,7 @@ function PreviewWidget({
   selectedItem: SearchResult;
   selectedBackdrop: string;
   selectedLogo: string | null;
+  flipBackdrop: boolean;
   releaseDate: string;
   selectedSeasonNum: number | null;
   episodes: EpisodeData[];
@@ -330,6 +353,7 @@ function PreviewWidget({
       title,
       logoUrl,
       backdropUrl,
+      flipBackdrop,
       seasonNumber: selectedSeasonNum,
       episodes,
     };
@@ -343,6 +367,7 @@ function PreviewWidget({
     releaseDate,
     logoUrl,
     backdropUrl,
+    flipBackdrop,
   };
   return <MovieCountdownWidget widget={movieWidget} />;
 }
@@ -365,6 +390,7 @@ export default function App() {
   const [logos, setLogos] = useState<ImageItem[]>([]);
   const [selectedBackdrop, setSelectedBackdrop] = useState<string | null>(null);
   const [selectedLogo, setSelectedLogo] = useState<string | null>(null);
+  const [flipBackdrop, setFlipBackdrop] = useState(false);
   const [releaseDate, setReleaseDate] = useState("");
   const [releaseType, setReleaseType] = useState<"cinema" | "digital">("cinema");
   const [cinemaDate, setCinemaDate] = useState("");
@@ -468,6 +494,7 @@ export default function App() {
     setLogos([]);
     setSelectedBackdrop(null);
     setSelectedLogo(null);
+    setFlipBackdrop(false);
     setReleaseDate("");
     setReleaseType("cinema");
     setCinemaDate("");
@@ -484,6 +511,7 @@ export default function App() {
     setLogos([]);
     setSelectedBackdrop(null);
     setSelectedLogo(null);
+    setFlipBackdrop(false);
     setReleaseType("cinema");
     setCinemaDate("");
     setDigitalDate("");
@@ -583,6 +611,7 @@ export default function App() {
         title,
         logoUrl,
         backdropUrl,
+        flipBackdrop,
         seasonNumber: selectedSeasonNum,
         episodes,
       };
@@ -596,11 +625,18 @@ export default function App() {
         releaseType,
         logoUrl,
         backdropUrl,
+        flipBackdrop,
       };
     }
 
     setWidgets((prev) => [widget, ...prev]);
     resetSelection();
+  };
+
+  const handleToggleFlipWidget = (id: number) => {
+    setWidgets((prev) =>
+      prev.map((w) => (w.id === id ? { ...w, flipBackdrop: !w.flipBackdrop } : w))
+    );
   };
 
   const handleSetActiveWidget = (id: number) => {
@@ -826,9 +862,30 @@ export default function App() {
             {/* Backdrop */}
             {selectedItem && (
               <div className="glass-panel rounded-xl p-4 space-y-3">
-                <h2 className="text-sm font-semibold text-white/70 uppercase tracking-wider">
-                  Choose a Backdrop
-                </h2>
+                <div className="flex items-center justify-between gap-2">
+                  <h2 className="text-sm font-semibold text-white/70 uppercase tracking-wider">
+                    Choose a Backdrop
+                  </h2>
+                  <button
+                    type="button"
+                    onClick={() => setFlipBackdrop((prev) => !prev)}
+                    className={`inline-flex items-center gap-1.5 text-xs font-semibold px-2.5 py-1.5 rounded-lg border transition ${
+                      flipBackdrop
+                        ? "bg-violet-600 border-violet-500 text-white"
+                        : "bg-white/5 border-white/10 text-white/60 hover:bg-white/10 hover:text-white"
+                    }`}
+                  >
+                    <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                      <path
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                        strokeWidth={2}
+                        d="M8 7h12m0 0l-4-4m4 4l-4 4M16 17H4m0 0l4 4m-4-4l4-4"
+                      />
+                    </svg>
+                    {flipBackdrop ? "Flipped" : "Flip Image"}
+                  </button>
+                </div>
                 {loadingImages ? (
                   <div className="flex items-center justify-center py-8">
                     <div className="w-6 h-6 border-2 border-violet-400 border-t-transparent rounded-full animate-spin" />
@@ -1058,6 +1115,7 @@ export default function App() {
                     selectedItem={selectedItem}
                     selectedBackdrop={selectedBackdrop}
                     selectedLogo={selectedLogo}
+                    flipBackdrop={flipBackdrop}
                     releaseDate={releaseDate}
                     selectedSeasonNum={selectedSeasonNum}
                     episodes={episodes}
@@ -1105,6 +1163,27 @@ export default function App() {
                           </div>
 
                           <div className="flex items-center gap-1.5 shrink-0">
+                            {!isConfirmingDelete && (
+                              <button
+                                onClick={() => handleToggleFlipWidget(w.id)}
+                                className={`inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border text-[11px] font-semibold transition ${
+                                  w.flipBackdrop
+                                    ? "bg-violet-600/30 border-violet-500/50 text-violet-200 hover:bg-violet-600/50"
+                                    : "bg-white/5 hover:bg-white/10 border-white/10 text-white/60 hover:text-white"
+                                }`}
+                                title="Flip backdrop image horizontally"
+                              >
+                                <svg className="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                  <path
+                                    strokeLinecap="round"
+                                    strokeLinejoin="round"
+                                    strokeWidth={2}
+                                    d="M8 7h12m0 0l-4-4m4 4l-4 4M16 17H4m0 0l4 4m-4-4l4-4"
+                                  />
+                                </svg>
+                                {w.flipBackdrop ? "Flipped" : "Flip"}
+                              </button>
+                            )}
                             {isConfirmingDelete ? (
                               <>
                                 <button

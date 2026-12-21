@@ -5,6 +5,7 @@ sealed class WidgetData {
     abstract val title: String
     abstract val backdropUrl: String
     abstract val logoUrl: String?
+    abstract val flipBackdrop: Boolean
 }
 
 data class MovieWidgetData(
@@ -12,6 +13,7 @@ data class MovieWidgetData(
     override val title: String,
     override val backdropUrl: String,
     override val logoUrl: String?,
+    override val flipBackdrop: Boolean = false,
     val releaseDate: String
 ) : WidgetData()
 
@@ -20,6 +22,7 @@ data class TvWidgetData(
     override val title: String,
     override val backdropUrl: String,
     override val logoUrl: String?,
+    override val flipBackdrop: Boolean = false,
     val seasonNumber: Int,
     val episodes: List<EpisodeData>
 ) : WidgetData()

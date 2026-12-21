@@ -196,6 +196,7 @@ class CountdownWidget : AppWidgetProvider() {
                                 title = obj.optString("title", ""),
                                 backdropUrl = obj.optString("backdropUrl", ""),
                                 logoUrl = obj.optString("logoUrl").takeIf { it != "null" && it.isNotBlank() },
+                                flipBackdrop = obj.optBoolean("flipBackdrop", false),
                                 seasonNumber = obj.optInt("seasonNumber", 1),
                                 episodes = eps
                             ))
@@ -205,6 +206,7 @@ class CountdownWidget : AppWidgetProvider() {
                                 title = obj.optString("title", ""),
                                 backdropUrl = obj.optString("backdropUrl", ""),
                                 logoUrl = obj.optString("logoUrl").takeIf { it != "null" && it.isNotBlank() },
+                                flipBackdrop = obj.optBoolean("flipBackdrop", false),
                                 releaseDate = obj.optString("releaseDate", "")
                             ))
                         }
@@ -467,7 +469,21 @@ class CountdownWidget : AppWidgetProvider() {
 
         val widget = widgets[0]
         views.setTextViewText(R.id.widget_title, widget.title)
-        val backdrop = loadBitmap(context, widget.backdropUrl)
+        val rawBackdrop = loadBitmap(context, widget.backdropUrl)
+        val backdrop = if (rawBackdrop != null && widget.flipBackdrop) {
+            val matrix = android.graphics.Matrix().apply { postScale(-1f, 1f) }
+            android.graphics.Bitmap.createBitmap(
+                rawBackdrop,
+                0,
+                0,
+                rawBackdrop.width,
+                rawBackdrop.height,
+                matrix,
+                true
+            ).also { if (it !== rawBackdrop) rawBackdrop.recycle() }
+        } else {
+            rawBackdrop
+        }
         if (backdrop != null) {
             views.setImageViewBitmap(R.id.widget_backdrop, backdrop)
         } else {
